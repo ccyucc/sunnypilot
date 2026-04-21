@@ -10,6 +10,10 @@ from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.modeld.constants import index_function
 from openpilot.selfdrive.controls.radard import _LEAD_ACCEL_TAU
 from openpilot.common.constants import CV
+from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.stop_target_helpers import (
+  get_distance_to_stopped_lead_target,
+  update_distance_to_stop_target_with_latch,
+)
 
 if __name__ == '__main__':  # generating code
   from openpilot.third_party.acados.acados_template import AcadosModel, AcadosOcp, AcadosOcpSolver
@@ -81,19 +85,11 @@ def get_T_FOLLOW(personality=log.LongitudinalPersonality.standard):
   else:
     raise NotImplementedError("Longitudinal personality not supported")
 
-_LEAD_FACTOR_BP_KPH = [0.0, 2.0, 6.0]
-_LEAD_FACTOR_V      = [1.0, 0.8, 0.3]
-
-
-def _lead_taper(v_lead_kph: float) -> float:
-  return float(np.interp(v_lead_kph, _LEAD_FACTOR_BP_KPH, _LEAD_FACTOR_V))
-
-
 def get_stopped_equivalence_factor(
   v_lead_raw,
-  v_ego_raw,
-  v_lead_dist_raw,
-  t_follow,
+  v_ego_raw=0.0,
+  v_lead_dist_raw=0.0,
+  t_follow=1.45,
   short_dist_factor=0.0,
   long_dist_factor=0.0,
   extra_stop_dist=0.0,
@@ -120,9 +116,8 @@ def get_stopped_equivalence_factor(
   short_time_offset *= np.interp(v_lead_kph, [0, 40.0], [0.4, 1.0])
   short_dist_offset = short_time_offset * v_ego * short_dist_factor
 
-  taper = _lead_taper(v_lead_kph)
-  stop_offset = (STOP_DISTANCE + float(extra_stop_dist) - float(stop_dist_target)) * taper
-  kinetic_offset = (v_lead**2) / (2 * COMFORT_BRAKE) * taper
+  stop_offset = STOP_DISTANCE + float(extra_stop_dist) - float(stop_dist_target)
+  kinetic_offset = (v_lead**2) / (2 * COMFORT_BRAKE)
 
   return kinetic_offset + long_dist_offset + short_dist_offset + stop_offset
 
@@ -293,6 +288,8 @@ class LongitudinalMpc:
     self.time_linearization = 0.0
     self.time_integrator = 0.0
     self.x0 = np.zeros(X_DIM)
+    self.distance_to_stop_target_m: float = -1.0
+    self._stop_target_latch_s: float = 0.0
     self.set_weights()
 
   def set_cost_weights(self, cost_weights, constraint_cost_weights):
@@ -374,6 +371,13 @@ class LongitudinalMpc:
     # and then treat that as a stopped car/obstacle at this new distance.
     lead_0_obstacle = lead_xv_0[:,0] + get_stopped_equivalence_factor(lead_xv_0[:,1], v_ego, lead_xv_0[:,0], t_follow)
     lead_1_obstacle = lead_xv_1[:,0] + get_stopped_equivalence_factor(lead_xv_1[:,1], v_ego, lead_xv_1[:,0], t_follow)
+
+    # Track distance to stopped lead target for longcontrol stop approach logic
+    lead_0_stop = get_distance_to_stopped_lead_target(lead_xv_0[:,1], lead_xv_0[:,0]) if radarstate.leadOne.status else 0.0
+    lead_1_stop = get_distance_to_stopped_lead_target(lead_xv_1[:,1], lead_xv_1[:,0]) if radarstate.leadTwo.status else 0.0
+    self.distance_to_stop_target_m, self._stop_target_latch_s = update_distance_to_stop_target_with_latch(
+      self.distance_to_stop_target_m, self._stop_target_latch_s, DT_MDL, (lead_0_stop, lead_1_stop)
+    )
 
     # Fake an obstacle for cruise, this ensures smooth acceleration to set speed
     # when the leads are no factor.

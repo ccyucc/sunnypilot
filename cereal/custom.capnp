@@ -195,6 +195,7 @@ struct LongitudinalPlanSP @0xf35cc4560bbf6ec2 {
   events @6 :List(OnroadEventSP.Event);
   e2eAlerts @7 :E2eAlerts;
   accelPersonality @8 :AccelerationPersonality;
+  distanceToStopTarget @9 :Float32 = -1;
 
   struct DynamicExperimentalControl {
     state @0 :DynamicExperimentalControlState;

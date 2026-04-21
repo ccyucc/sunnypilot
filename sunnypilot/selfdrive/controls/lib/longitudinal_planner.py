@@ -100,28 +100,6 @@ class LongitudinalPlannerSP:
     self.accel_controller.update(sm)
     self.dynamic_follow.update()
 
-    # DEBUG
-    if self.accel_controller.frame % 20 == 0:
-      valid_dict = getattr(sm, 'valid', {}) or {}
-      if isinstance(valid_dict, dict):
-        is_valid = valid_dict.get('carState', False)
-      else:
-        is_valid = getattr(valid_dict, 'get', lambda k, d: False)('carState', False)
-      try:
-        cs = sm['carState']
-        v_ego = getattr(cs, 'vEgo', cs.get('vEgo', 0.0) if isinstance(cs, dict) else 0.0)
-      except Exception:
-        v_ego = 0.0
-
-      accel_clip = self.get_accel_clip(v_ego)
-      cruise_min = self.get_cruise_min_accel(v_ego)
-      t_follow = self.get_t_follow(v_ego)
-      print(
-        f"[SP-DEBUG] AccelPersonality: enabled={self.accel_controller.is_enabled()}, "
-        f"personality={self.accel_controller.get_accel_personality()}, "
-        f"accel_clip={accel_clip}, cruise_min={cruise_min}"
-      )
-      print(f"[SP-DEBUG] DynamicFollow: enabled={self.dynamic_follow.is_enabled()}, t_follow={t_follow}")
 
   def publish_longitudinal_plan_sp(self, sm: messaging.SubMaster, pm: messaging.PubMaster) -> None:
     plan_sp_send = messaging.new_message('longitudinalPlanSP')
@@ -141,6 +119,8 @@ class LongitudinalPlannerSP:
     dec.active = self.dec.active()
 
     longitudinalPlanSP.accelPersonality = int(self.accel_controller.get_accel_personality())
+    longitudinalPlanSP.distanceToStopTarget = float(getattr(mpc, 'distance_to_stop_target_m', -1.0)
+                                                     if (mpc := getattr(self, 'mpc', None)) is not None else -1.0)
 
     # Smart Cruise Control
     smartCruiseControl = longitudinalPlanSP.smartCruiseControl

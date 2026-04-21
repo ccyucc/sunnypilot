@@ -17,6 +17,7 @@ from openpilot.sunnypilot.livedelay.helpers import get_lat_delay
 from openpilot.sunnypilot.modeld_v2.modeld_base import ModelStateBase
 from openpilot.sunnypilot.selfdrive.controls.lib.blinker_pause_lateral import BlinkerPauseLateral
 from openpilot.sunnypilot.selfdrive.controls.lib.latcontrol_torque_v0 import LatControlTorque as LatControlTorqueV0
+from openpilot.sunnypilot.selfdrive.controls.lib.longcontrol_sp import LongControlSP
 
 
 class ControlsExt(ModelStateBase):
@@ -31,8 +32,11 @@ class ControlsExt(ModelStateBase):
     self.CP_SP = messaging.log_from_bytes(params.get("CarParamsSP", block=True), custom.CarParamsSP)
     cloudlog.info("controlsd_ext got CarParamsSP")
 
-    self.sm_services_ext = ['radarState', 'selfdriveStateSP']
+    self.sm_services_ext = ['radarState', 'selfdriveStateSP', 'longitudinalPlanSP']
     self.pm_services_ext = ['carControlSP']
+
+  def initialize_longitudinal_control(self, loc):
+    return LongControlSP(self.CP, self.CP_SP)
 
   def initialize_lateral_control(self, lac, CI, dt):
     enforce_torque_control = self.params.get_bool("EnforceTorqueControl")
@@ -66,6 +70,18 @@ class ControlsExt(ModelStateBase):
 
     # MADS not available, use stock state to engage
     return bool(sm['selfdriveState'].active)
+
+  def long_update(self, long_active, CS, a_target, should_stop, accel_limits):
+    lead_one = self.sm['radarState'].leadOne
+    long_plan_sp = self.sm['longitudinalPlanSP']
+    distance_to_stop_target_m = float(long_plan_sp.distanceToStopTarget) if long_plan_sp.distanceToStopTarget > 0.0 else None
+    return self.LoC.update(
+      long_active, CS, a_target, should_stop, accel_limits,
+      distance_to_stop_target_m=distance_to_stop_target_m,
+      lead_status=bool(lead_one.status),
+      lead_v=float(lead_one.vLead),
+      lead_d_rel=float(lead_one.dRel),
+    )
 
   @staticmethod
   def get_lead_data(ld: log.RadarState.LeadData) -> dict:
