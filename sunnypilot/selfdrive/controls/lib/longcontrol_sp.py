@@ -120,7 +120,10 @@ class LongControlSP(LongControl):
       stop_active = False
       approach    = False
 
-    effective_should_stop = (should_stop or stop_target) and not departing
+    # Don't let departing override effective_should_stop: that caused stopping→starting
+    # transitions on vehicles without cruise_standstill, applying startAccel toward the
+    # lead. The planner's should_stop going False is the correct exit from stopping state.
+    effective_should_stop = should_stop or stop_target
     new_state = long_control_state_trans(
       self.CP, self.CP_SP, active, self.long_control_state, CS.vEgo,
       effective_should_stop, CS.brakePressed, CS.cruiseState.standstill,
