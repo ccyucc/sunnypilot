@@ -7,12 +7,7 @@ from openpilot.sunnypilot.selfdrive.controls.lib.longcontrol_sp import (
   LongControlSP,
   _enter_stop_target,
   _hold_stop_target,
-  _approach_active,
-  _carry_active,
-  _approach_accel_cap,
-  _carry_accel_floor,
 )
-from openpilot.selfdrive.controls.lib.stop_and_go_helpers import should_release_stop_hold_for_departing_lead
 from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.stop_target_helpers import (
   get_distance_to_stopped_lead_target,
   update_distance_to_stop_target_with_latch,
@@ -75,105 +70,6 @@ class TestHoldStopTarget:
 
   def test_no_hold_none_dist(self):
     assert not _hold_stop_target(0.5, -0.1, None)
-
-
-class TestApproachActive:
-  def test_triggers_approaching_at_speed(self):
-    assert _approach_active(2.0, -0.08, 2.0)
-
-  def test_no_trigger_below_1ms(self):
-    assert not _approach_active(0.8, -0.08, 2.0)
-
-  def test_no_trigger_when_enter_stop_active(self):
-    assert not _approach_active(0.3, -0.08, 0.5)
-
-  def test_no_trigger_none_dist(self):
-    assert not _approach_active(2.0, -0.08, None)
-
-  def test_no_trigger_weak_decel(self):
-    assert not _approach_active(2.0, -0.02, 2.0)
-
-
-class TestCarryActive:
-  def test_triggers_mid_speed_range(self):
-    assert _carry_active(0.8, -0.15, 3.5)
-
-  def test_no_trigger_below_range(self):
-    assert not _carry_active(0.4, -0.15, 2.5)
-
-  def test_no_trigger_above_range(self):
-    assert not _carry_active(1.5, -0.15, 2.5)
-
-  def test_no_trigger_weak_decel(self):
-    assert not _carry_active(0.8, -0.05, 2.5)
-
-  def test_no_trigger_when_approach_active(self):
-    assert not _carry_active(2.0, -0.08, 2.0)
-
-
-class TestApproachAccelCap:
-  def test_caps_harder_when_close(self):
-    assert _approach_accel_cap(2.0, 0.7) < _approach_accel_cap(2.0, 3.0)
-
-  def test_caps_harder_at_speed(self):
-    assert _approach_accel_cap(6.0, 2.0) < _approach_accel_cap(1.5, 2.0)
-
-  def test_none_dist_treated_as_zero(self):
-    assert _approach_accel_cap(2.0, None) == _approach_accel_cap(2.0, 0.0)
-
-
-class TestCarryAccelFloor:
-  def test_floor_more_negative_when_close(self):
-    assert _carry_accel_floor(0.8, 1.5) < _carry_accel_floor(0.8, 5.0)
-
-  def test_none_dist_treated_as_zero(self):
-    assert _carry_accel_floor(0.8, None) == _carry_accel_floor(0.8, 0.0)
-
-
-
-class TestDepartingLeadRelease:
-  def test_releases_when_lead_departing_at_standstill(self):
-    assert should_release_stop_hold_for_departing_lead(
-      output_should_stop=True, standstill=True,
-      v_ego=0.0, v_ego_starting=0.3,
-      lead_status=True, lead_v=0.5, lead_d_rel=3.0
-    )
-
-  def test_no_release_when_not_stopping(self):
-    assert not should_release_stop_hold_for_departing_lead(
-      output_should_stop=False, standstill=True,
-      v_ego=0.0, v_ego_starting=0.3,
-      lead_status=True, lead_v=0.5, lead_d_rel=3.0
-    )
-
-  def test_no_release_lead_too_slow(self):
-    assert not should_release_stop_hold_for_departing_lead(
-      output_should_stop=True, standstill=True,
-      v_ego=0.0, v_ego_starting=0.3,
-      lead_status=True, lead_v=0.05, lead_d_rel=3.0
-    )
-
-  def test_no_release_lead_too_close(self):
-    assert not should_release_stop_hold_for_departing_lead(
-      output_should_stop=True, standstill=True,
-      v_ego=0.0, v_ego_starting=0.3,
-      lead_status=True, lead_v=0.5, lead_d_rel=1.0
-    )
-
-  def test_no_release_no_lead(self):
-    assert not should_release_stop_hold_for_departing_lead(
-      output_should_stop=True, standstill=True,
-      v_ego=0.0, v_ego_starting=0.3,
-      lead_status=False, lead_v=0.5, lead_d_rel=3.0
-    )
-
-  def test_no_release_speed_too_high(self):
-    assert not should_release_stop_hold_for_departing_lead(
-      output_should_stop=True, standstill=False,
-      v_ego=2.0, v_ego_starting=0.3,
-      lead_status=True, lead_v=2.5, lead_d_rel=3.0
-    )
-
 
 
 class TestStopTargetHelpers:
@@ -240,27 +136,6 @@ class TestLongControlSP:
     out = self.loc.update(True, CS, -0.5, True, [-3.0, 2.0])
     assert out < 0.0
 
-  def test_departing_lead_clears_stop_hold(self):
-    from openpilot.selfdrive.controls.lib.longcontrol import LongCtrlState
-    CS = make_cs(v_ego=0.0, standstill=True)
-    CS.cruiseState.standstill = True
-    self.loc.update(True, CS, -0.5, True, [-3.0, 2.0])
-    assert self.loc.long_control_state == LongCtrlState.stopping
-    out = self.loc.update(
-      True, CS, 0.5, True, [-3.0, 2.0],
-      lead_status=True, lead_v=0.6, lead_d_rel=3.0
-    )
-    assert self.loc.long_control_state != LongCtrlState.stopping or out > -0.5
-
-  def test_approach_mode_caps_accel(self):
-    CS = make_cs(v_ego=2.0, a_ego=-0.05)
-    self.loc.long_control_state = __import__(
-      'openpilot.selfdrive.controls.lib.longcontrol', fromlist=['LongCtrlState']
-    ).LongCtrlState.pid
-    cap = _approach_accel_cap(2.0, 2.0)
-    out = self.loc.update(True, CS, -0.08, False, [-3.0, 2.0], distance_to_stop_target_m=2.0)
-    assert out <= cap + 1e-4
-
   def test_output_clipped_to_accel_limits(self):
     CS = make_cs(v_ego=10.0)
     out = self.loc.update(True, CS, 5.0, False, [-3.0, 2.0])
@@ -270,37 +145,29 @@ class TestLongControlSP:
     CS = make_cs(v_ego=0.1)
     self.loc.update(True, CS, -0.5, True, [-3.0, 2.0])
     self.loc.reset()
-    assert self.loc.last_dist is None
     assert self.loc._was_off is True
     assert self.loc._stopping_exit_slew_active is False
 
   def test_engagement_seeded_to_a_ego_not_zero(self):
     # At highway speed, first pid frame after off should seed last_output_accel
     # to aEgo so the PID doesn't start from 0 (engagement jerk fix).
-    # The seeded value is used as the slew baseline; the PID output itself
-    # will still follow a_target via feedforward, but the key is _was_off
-    # is consumed and last_output_accel was initialized to aEgo.
     CS = make_cs(v_ego=20.0, a_ego=-0.3)
     # First call is off — _was_off must stay True
     self.loc.update(False, CS, -0.1, False, [-3.0, 2.0])
     assert self.loc._was_off is True
-    # Second call engages — _was_off consumed; output is not zero (would be 0
-    # in old code since last_output_accel started at 0 and slew limited from there)
+    # Second call engages — _was_off consumed; output is not zero
     out = self.loc.update(True, CS, -0.1, False, [-3.0, 2.0])
     assert self.loc._was_off is False
-    # Output should not be stuck near 0 — it should be near a_target or aEgo
     assert out < -0.05
 
   def test_hold_stop_veto_bypassed_when_planner_cleared(self):
-    # When effective_should_stop=False (planner said go, e.g. green light with
-    # no lead), _hold_stop_target must NOT veto the stopping→pid transition.
+    # When effective_should_stop=False (planner said go), _hold_stop_target
+    # must NOT veto the stopping→pid transition.
     from openpilot.selfdrive.controls.lib.longcontrol import LongCtrlState
     CS = make_cs(v_ego=0.1, a_ego=-0.1)
-    # Put controller into stopping state
     self.loc.update(True, CS, -0.5, True, [-3.0, 2.0], distance_to_stop_target_m=0.8)
     assert self.loc.long_control_state == LongCtrlState.stopping
-    # Planner clears should_stop (green light); no lead; dist still in hold range
-    # Previously _hold_stop_target would re-lock; now it should not.
+    # Planner clears should_stop; no lead; dist still in hold range
     self.loc.update(True, CS, -0.05, False, [-3.0, 2.0], distance_to_stop_target_m=0.8)
     assert self.loc.long_control_state != LongCtrlState.stopping
 
@@ -315,17 +182,13 @@ class TestLongControlSP:
 
   def test_stopping_preserves_entry_decel_at_speed(self):
     # When entering stopping state at higher speed, decel must NOT snap to the
-    # floor — the car must keep braking at the PID entry level so it doesn't
-    # glide past the intended stop position.
+    # floor — the car must keep braking at the PID entry level.
     from openpilot.sunnypilot.selfdrive.controls.lib.longcontrol_sp import STOPPING_ACCEL_FLOOR
     from openpilot.selfdrive.controls.lib.longcontrol import LongCtrlState
-    # Seed with a strong decel from PID (representative of hard approach braking)
     self.loc.long_control_state = LongCtrlState.pid
     self.loc.last_output_accel = -1.5
-    # Enter stopping at v_ego = 1.0 (above the 0.3 m/s floor threshold)
     CS = make_cs(v_ego=1.0)
     out = self.loc.update(True, CS, -1.5, True, [-3.0, 2.0])
-    # Output must stay well below STOPPING_ACCEL_FLOOR (not snapped up to -0.25)
     assert out < STOPPING_ACCEL_FLOOR - 0.5
 
   def test_stopping_exit_slew_limits_release_rate(self):
@@ -335,12 +198,10 @@ class TestLongControlSP:
     from openpilot.common.realtime import DT_CTRL
     CS = make_cs(v_ego=0.0, standstill=True)
     CS.cruiseState.standstill = True
-    # Wind down the stopping ramp
     for _ in range(200):
       self.loc.update(True, CS, -0.5, True, [-3.0, 2.0])
     wound_down_accel = self.loc.last_output_accel
     assert wound_down_accel < -0.05
-    # Now planner says go — first pid frame should be rate-limited
     CS2 = make_cs(v_ego=0.1, standstill=False, a_ego=-0.05)
     CS2.cruiseState.standstill = False
     out = self.loc.update(True, CS2, 0.3, False, [-3.0, 2.0])
@@ -352,10 +213,8 @@ class TestLongControlSP:
     from openpilot.selfdrive.controls.lib.longcontrol import LongCtrlState
     CS = make_cs(v_ego=0.05, a_ego=-0.1, standstill=True)
     CS.cruiseState.standstill = True
-    # Build up stop state
     self.loc.update(True, CS, -0.5, True, [-3.0, 2.0])
     assert self.loc.long_control_state == LongCtrlState.stopping
-    # Now planner says go (stop_active=False), speed is above vEgoStarting
     CS2 = make_cs(v_ego=0.4, a_ego=-0.05, standstill=False)
     CS2.cruiseState.standstill = False
     self.loc.update(True, CS2, 0.3, False, [-3.0, 2.0])
