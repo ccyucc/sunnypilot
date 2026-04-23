@@ -11,10 +11,8 @@ from openpilot.sunnypilot.selfdrive.controls.lib.longcontrol_sp import (
   _carry_active,
   _approach_accel_cap,
   _carry_accel_floor,
-  _dropout_guard,
 )
 from openpilot.selfdrive.controls.lib.stop_and_go_helpers import should_release_stop_hold_for_departing_lead
-from openpilot.selfdrive.controls.lib.stopping_guard import apply_low_speed_output_slew
 from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.stop_target_helpers import (
   get_distance_to_stopped_lead_target,
   update_distance_to_stop_target_with_latch,
@@ -132,28 +130,6 @@ class TestCarryAccelFloor:
     assert _carry_accel_floor(0.8, None) == _carry_accel_floor(0.8, 0.0)
 
 
-class TestDropoutGuard:
-  def test_holds_when_criteria_met(self):
-    assert _dropout_guard(0.10, 0.2, 0.8, 0.85, -0.20, 0.20)
-
-  def test_no_hold_speed_too_high(self):
-    assert not _dropout_guard(0.30, 0.2, 0.8, 0.85, -0.20, 0.20)
-
-  def test_no_hold_accel_too_light(self):
-    assert not _dropout_guard(0.10, 0.2, 0.8, 0.85, -0.05, 0.20)
-
-  def test_no_hold_stop_intent_expired(self):
-    assert not _dropout_guard(0.10, 0.2, 0.8, 0.85, -0.20, 0.50)
-
-  def test_no_hold_dist_grew_too_much(self):
-    assert not _dropout_guard(0.10, 0.2, 2.0, 0.85, -0.20, 0.20)
-
-  def test_no_hold_none_dist(self):
-    assert not _dropout_guard(0.10, 0.2, None, 0.85, -0.20, 0.20)
-
-  def test_no_hold_none_last_dist(self):
-    assert not _dropout_guard(0.10, 0.2, 0.8, None, -0.20, 0.20)
-
 
 class TestDepartingLeadRelease:
   def test_releases_when_lead_departing_at_standstill(self):
@@ -199,24 +175,6 @@ class TestDepartingLeadRelease:
     )
 
 
-class TestLowSpeedOutputSlew:
-  def test_passthrough_above_12ms(self):
-    result = apply_low_speed_output_slew(-0.5, -0.3, True, 1.5, -0.2, -0.2, False, False)
-    assert result == -0.5
-
-  def test_limits_brake_step(self):
-    result = apply_low_speed_output_slew(-0.5, -0.3, True, 0.1, -0.2, -0.2, False, False)
-    assert result > -0.5
-
-  def test_limits_release_step(self):
-    result = apply_low_speed_output_slew(0.1, -0.3, False, 0.1, -0.2, -0.2, False, False)
-    assert result < 0.1
-
-  def test_fast_release_allows_bigger_step(self):
-    normal = apply_low_speed_output_slew(0.3, -0.3, False, 0.1, -0.2, -0.2, False, False)
-    fast   = apply_low_speed_output_slew(0.3, -0.3, False, 0.1, -0.2, -0.2, True,  False)
-    assert fast > normal
-
 
 class TestStopTargetHelpers:
   def test_zero_when_no_distance(self):
@@ -248,9 +206,9 @@ class TestStopTargetHelpers:
     assert val == pytest.approx(3.0)
     assert latch == pytest.approx(STOP_TARGET_LATCH_S)
 
-  def test_picks_minimum_candidate(self):
+  def test_picks_maximum_candidate(self):
     val, _ = update_distance_to_stop_target_with_latch(-1.0, 0.0, 0.01, (3.0, 1.5))
-    assert val == pytest.approx(1.5)
+    assert val == pytest.approx(3.0)
 
 
 class TestLongControlSP:
@@ -308,15 +266,13 @@ class TestLongControlSP:
     out = self.loc.update(True, CS, 5.0, False, [-3.0, 2.0])
     assert out <= 2.0
 
-  def test_reset_clears_timers(self):
+  def test_reset_clears_state(self):
     CS = make_cs(v_ego=0.1)
     self.loc.update(True, CS, -0.5, True, [-3.0, 2.0])
     self.loc.reset()
-    assert self.loc.time_since_stop_intent_s == pytest.approx(10.0)
-    assert self.loc.time_since_standstill_s  == pytest.approx(10.0)
     assert self.loc.last_dist is None
-    assert self.loc._release_lock_counter == 0
     assert self.loc._was_off is True
+    assert self.loc._stopping_exit_slew_active is False
 
   def test_engagement_seeded_to_a_ego_not_zero(self):
     # At highway speed, first pid frame after off should seed last_output_accel
@@ -349,14 +305,28 @@ class TestLongControlSP:
     assert self.loc.long_control_state != LongCtrlState.stopping
 
   def test_stopping_ramp_capped_at_floor(self):
-    # After many frames in stopping, accel must not go below STOPPING_ACCEL_FLOOR
-    # regardless of how long the stop lasts (prevents huge jerk on release).
+    # After many frames in stopping at standstill, accel must not go below STOPPING_ACCEL_FLOOR.
     from openpilot.sunnypilot.selfdrive.controls.lib.longcontrol_sp import STOPPING_ACCEL_FLOOR
     CS = make_cs(v_ego=0.0, standstill=True)
     CS.cruiseState.standstill = True
     for _ in range(500):
       self.loc.update(True, CS, -0.5, True, [-3.0, 2.0])
     assert self.loc.last_output_accel >= STOPPING_ACCEL_FLOOR - 1e-6
+
+  def test_stopping_preserves_entry_decel_at_speed(self):
+    # When entering stopping state at higher speed, decel must NOT snap to the
+    # floor — the car must keep braking at the PID entry level so it doesn't
+    # glide past the intended stop position.
+    from openpilot.sunnypilot.selfdrive.controls.lib.longcontrol_sp import STOPPING_ACCEL_FLOOR
+    from openpilot.selfdrive.controls.lib.longcontrol import LongCtrlState
+    # Seed with a strong decel from PID (representative of hard approach braking)
+    self.loc.long_control_state = LongCtrlState.pid
+    self.loc.last_output_accel = -1.5
+    # Enter stopping at v_ego = 1.0 (above the 0.3 m/s floor threshold)
+    CS = make_cs(v_ego=1.0)
+    out = self.loc.update(True, CS, -1.5, True, [-3.0, 2.0])
+    # Output must stay well below STOPPING_ACCEL_FLOOR (not snapped up to -0.25)
+    assert out < STOPPING_ACCEL_FLOOR - 0.5
 
   def test_stopping_exit_slew_limits_release_rate(self):
     # When leaving stopping with a wound-down accel, output must not jump to
@@ -377,18 +347,16 @@ class TestLongControlSP:
     max_allowed_rise = wound_down_accel + STOPPING_EXIT_RELEASE_RATE * DT_CTRL + 1e-4
     assert out <= max_allowed_rise
 
-  def test_fast_release_not_suppressed_after_planner_clears_stop(self):
-    # Once should_stop is False (planner cleared), allow_fast_release suppression
-    # should not apply even if time_since_stop_intent_s < 1.0.
+  def test_planner_cleared_stop_transitions_to_pid(self):
+    # Once should_stop is False (planner cleared), controller must leave stopping.
+    from openpilot.selfdrive.controls.lib.longcontrol import LongCtrlState
     CS = make_cs(v_ego=0.05, a_ego=-0.1, standstill=True)
     CS.cruiseState.standstill = True
     # Build up stop state
     self.loc.update(True, CS, -0.5, True, [-3.0, 2.0])
-    self.loc.time_since_stop_intent_s = 0.2
-    self.loc.time_since_standstill_s = 0.6
-    # Now planner says go (stop_active=False)
-    CS2 = make_cs(v_ego=0.05, a_ego=-0.05, standstill=False)
+    assert self.loc.long_control_state == LongCtrlState.stopping
+    # Now planner says go (stop_active=False), speed is above vEgoStarting
+    CS2 = make_cs(v_ego=0.4, a_ego=-0.05, standstill=False)
     CS2.cruiseState.standstill = False
-    out = self.loc.update(True, CS2, 0.3, False, [-3.0, 2.0])
-    # Should be able to release — output should be > last stopping output
-    assert out >= self.loc.last_output_accel - 0.005
+    self.loc.update(True, CS2, 0.3, False, [-3.0, 2.0])
+    assert self.loc.long_control_state != LongCtrlState.stopping

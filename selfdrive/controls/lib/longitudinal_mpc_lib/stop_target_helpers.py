@@ -25,7 +25,11 @@ def update_distance_to_stop_target_with_latch(
 ) -> tuple[float, float]:
   valid = [c for c in candidates if c > 0.0]
   if valid:
-    return min(valid), STOP_TARGET_LATCH_S
+    best = max(valid)
+    # Hold the maximum (earliest/furthest) capture. Only update upward while
+    # the lead is present so the target is not dragged down during approach.
+    held = max(best, last) if last > 0.0 else best
+    return held, STOP_TARGET_LATCH_S
   if last > 0.0 and latch_s > 0.0:
     return last, max(0.0, latch_s - dt)
   return -1.0, 0.0

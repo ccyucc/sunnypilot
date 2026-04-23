@@ -9,12 +9,8 @@ import numpy as np
 from openpilot.common.realtime import DT_CTRL
 from openpilot.selfdrive.controls.lib.longcontrol import LongControl, long_control_state_trans, LongCtrlState
 from openpilot.selfdrive.controls.lib.stop_and_go_helpers import should_release_stop_hold_for_departing_lead
-from openpilot.selfdrive.controls.lib.stopping_guard import apply_low_speed_output_slew
 
 interp = np.interp
-
-STOPPING_V_BP      = [0.01,  0.2,  0.5]
-STOPPING_ACCEL_MAX = [-0.01, -0.1, -0.3]
 
 # Floor for the stopping ramp to limit how negative accel winds during a long hold.
 # Shallower floor means less ramp to unwind on departure faster, smoother pull-away.
@@ -84,44 +80,17 @@ def _carry_accel_floor(v_ego: float, dist: float | None) -> float:
   )
 
 
-def _dropout_guard(
-  v_ego: float,
-  a_target: float | None,
-  dist: float | None,
-  last_dist: float | None,
-  last_accel: float,
-  time_since_stop_s: float,
-) -> bool:
-  if a_target is None or dist is None or dist <= 0.0:
-    return False
-  if last_dist is None or last_dist <= 0.0:
-    return False
-  if not (0.0 < v_ego < 0.22) or last_accel > -0.12 or time_since_stop_s > 0.35:
-    return False
-  if dist > interp(v_ego, [0.00, 0.08, 0.16, 0.22], [1.05, 0.98, 0.92, 0.86]):
-    return False
-  if dist > last_dist + interp(v_ego, [0.00, 0.08, 0.16, 0.22], [0.06, 0.08, 0.10, 0.12]):
-    return False
-  return a_target <= interp(v_ego, [0.00, 0.08, 0.16, 0.22], [0.30, 0.26, 0.20, 0.14]) + 1e-6
-
-
 class LongControlSP(LongControl):
 
   def __init__(self, CP, CP_SP):
     super().__init__(CP, CP_SP)
-    self.time_since_stop_intent_s   = 10.0
-    self.time_since_standstill_s    = 10.0
     self.last_dist: float | None    = None
-    self._release_lock_counter      = 0
     self._was_off                   = True
     self._stopping_exit_slew_active = False
 
   def reset(self):
     super().reset()
-    self.time_since_stop_intent_s   = 10.0
-    self.time_since_standstill_s    = 10.0
     self.last_dist                  = None
-    self._release_lock_counter      = 0
     self._was_off                   = True
     self._stopping_exit_slew_active = False
 
@@ -130,8 +99,7 @@ class LongControlSP(LongControl):
     self.pid.neg_limit = accel_limits[0]
     self.pid.pos_limit = accel_limits[1]
 
-    prev_dist = self.last_dist
-    dist      = distance_to_stop_target_m
+    dist = distance_to_stop_target_m
 
     stop_target = _enter_stop_target(CS.vEgo, a_target, dist)
     stop_active = should_stop or stop_target
@@ -159,38 +127,14 @@ class LongControlSP(LongControl):
     )
 
     leaving_stopping = self.long_control_state == LongCtrlState.stopping and new_state != LongCtrlState.stopping
-    if leaving_stopping:
-      if effective_should_stop and _hold_stop_target(CS.vEgo, a_target, dist):
-        new_state = LongCtrlState.stopping
-        leaving_stopping = False
-      elif _dropout_guard(CS.vEgo, a_target, dist, prev_dist, self.last_output_accel, self.time_since_stop_intent_s):
-        new_state = LongCtrlState.stopping
-        leaving_stopping = False
+    if leaving_stopping and effective_should_stop and _hold_stop_target(CS.vEgo, a_target, dist):
+      new_state = LongCtrlState.stopping
+      leaving_stopping = False
 
     if leaving_stopping and new_state in (LongCtrlState.pid, LongCtrlState.starting):
       self._stopping_exit_slew_active = self.last_output_accel < -0.10
 
     self.long_control_state = new_state
-
-    if standstill:
-      self.time_since_standstill_s = 0.0
-    else:
-      self.time_since_standstill_s = min(self.time_since_standstill_s + DT_CTRL, 10.0)
-
-    if stop_active or approach or carry or self.long_control_state == LongCtrlState.stopping:
-      self.time_since_stop_intent_s = 0.0
-    else:
-      self.time_since_stop_intent_s = min(self.time_since_stop_intent_s + DT_CTRL, 10.0)
-
-    max_expected_accel = interp(CS.vEgo, STOPPING_V_BP, STOPPING_ACCEL_MAX)
-    if 0.002 < CS.vEgo < 1.2 and self.last_output_accel < -0.05 and (CS.aEgo - max_expected_accel) >= 0.04:
-      self._release_lock_counter = max(
-        self._release_lock_counter,
-        int(interp(CS.vEgo, [0.0, 0.20, 0.60, 1.20], [110, 95, 70, 50]) * DT_CTRL / 0.01)
-      )
-    elif self._release_lock_counter > 0:
-      self._release_lock_counter -= 1
-    release_lock = self._release_lock_counter > 0
 
     output_accel = self.last_output_accel
 
@@ -202,7 +146,10 @@ class LongControlSP(LongControl):
       output_accel = min(output_accel, 0.0)
       if output_accel > self.CP.stopAccel:
         output_accel -= self.CP.stoppingDecelRate * DT_CTRL
-      output_accel = max(output_accel, STOPPING_ACCEL_FLOOR)
+      # Only floor decel at near-standstill; at speed, keep the PID entry decel
+      # so the car doesn't glide past the intended stop point.
+      if CS.vEgo < 0.3:
+        output_accel = max(output_accel, STOPPING_ACCEL_FLOOR)
       self.pid.reset()
       self._was_off = False
       self._stopping_exit_slew_active = False
@@ -229,29 +176,6 @@ class LongControlSP(LongControl):
         output_accel = min(output_accel, self.last_output_accel + STOPPING_EXIT_RELEASE_RATE * DT_CTRL)
         if self.last_output_accel >= -0.05:
           self._stopping_exit_slew_active = False
-
-    if self.long_control_state != LongCtrlState.off:
-      allow_fast_release = (
-        not stop_active and not approach and
-        self.long_control_state in (LongCtrlState.pid, LongCtrlState.starting) and
-        a_target > 0.2 and CS.vEgo > 0.12
-      )
-      if departing:
-        allow_fast_release = True
-      if self.time_since_stop_intent_s < 1.0 and self.time_since_standstill_s >= 0.5 and stop_active:
-        allow_fast_release = False
-
-      if not (self.long_control_state == LongCtrlState.stopping and stop_active):
-        output_accel = apply_low_speed_output_slew(
-          output_accel=output_accel,
-          last_output_accel=self.last_output_accel,
-          should_stop=stop_active or approach or carry,
-          v_ego=CS.vEgo,
-          a_ego=CS.aEgo,
-          max_expected_accel=max_expected_accel,
-          allow_fast_release=allow_fast_release,
-          release_lock_active=release_lock,
-        )
 
     self.last_dist = float(dist) if dist is not None and dist > 0.0 else None
     self.last_output_accel = float(np.clip(output_accel, accel_limits[0], accel_limits[1]))
