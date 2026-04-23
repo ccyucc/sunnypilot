@@ -45,8 +45,8 @@ def _hold_stop_target(v_ego: float, a_target: float, dist: float | None) -> bool
   if dist is None or dist <= 0.0:
     return False
   return (v_ego < 2.5 and
-          dist < interp(v_ego, [0.0, 0.8, 1.5, 2.4], [1.20, 1.40, 1.65, 1.90]) and
-          a_target < interp(v_ego, [0.0, 0.8, 1.5, 2.4], [-0.04, -0.07, -0.10, -0.16]))
+          dist < interp(v_ego, [0.0, 0.8, 1.5, 2.4], [1.80, 2.10, 2.40, 2.80]) and
+          a_target < interp(v_ego, [0.0, 0.8, 1.5, 2.4], [-0.03, -0.05, -0.08, -0.12]))
 
 
 def _approach_active(v_ego: float, a_target: float, dist: float | None) -> bool:
@@ -71,8 +71,8 @@ def _carry_active(v_ego: float, a_target: float, dist: float | None) -> bool:
 def _approach_accel_cap(v_ego: float, dist: float | None) -> float:
   d = float(np.clip(0.0 if dist is None else dist, 0.0, 6.0))
   return min(
-    interp(d,     [0.6, 1.0, 1.6, 2.4, 3.5], [-0.26, -0.22, -0.17, -0.12, -0.08]),
-    interp(v_ego, [1.0, 2.8, 4.5, 7.0],       [-0.08, -0.14, -0.20, -0.26]),
+    interp(d,     [0.6, 1.0, 1.6, 2.4, 3.5], [-0.60, -0.50, -0.40, -0.30, -0.20]),
+    interp(v_ego, [1.0, 2.8, 4.5, 7.0],       [-0.25, -0.50, -0.80, -1.10]),
   )
 
 
