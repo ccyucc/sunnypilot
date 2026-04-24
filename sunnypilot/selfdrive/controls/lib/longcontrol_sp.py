@@ -18,6 +18,15 @@ STOPPING_ACCEL_FLOOR = -0.25
 # Rise rate when leaving stopping state, applied until ramp recovers to ~0.
 STOPPING_EXIT_RELEASE_RATE = 1.5  # m/s²/s
 
+# Speed-dependent jerk caps on a_target feedforward.
+# Decel is tight at low speed for smooth stops, looser at highway so the car
+# responds promptly to a hard-braking lead or FCW event.
+# Accel is moderate at all speeds to smooth tip-in without lagging cruise resumption.
+A_TARGET_JERK_ACCEL_BP = [0.0, 10.0, 20.0]         # m/s
+A_TARGET_JERK_ACCEL_V  = [1.5,  2.5,  4.0]         # m/s³
+A_TARGET_JERK_DECEL_BP = [0.0,  5.0, 10.0, 20.0, 30.0]  # m/s
+A_TARGET_JERK_DECEL_V  = [3.0,  4.0,  6.0, 10.0, 15.0]  # m/s³
+
 
 def _enter_stop_target(v_ego: float, a_target: float, dist: float | None) -> bool:
   if dist is None or dist <= 0.0:
@@ -50,11 +59,14 @@ class LongControlSP(LongControl):
     super().__init__(CP, CP_SP)
     self._was_off                   = True
     self._stopping_exit_slew_active = False
+    self._a_target_slewed           = 0.0
 
   def reset(self):
     super().reset()
     self._was_off                   = True
     self._stopping_exit_slew_active = False
+    # _a_target_slewed is not reset here; it is kept in sync with aEgo during
+    # non-pid states so the slew reference is already correct on re-entry to pid.
 
   def update(self, active, CS, a_target, should_stop, accel_limits,
              distance_to_stop_target_m=None, **kwargs):
@@ -84,33 +96,44 @@ class LongControlSP(LongControl):
 
     if self.long_control_state == LongCtrlState.off:
       self.reset()
+      self._a_target_slewed = float(np.clip(CS.aEgo, accel_limits[0], accel_limits[1]))
       output_accel = 0.0
 
     elif self.long_control_state == LongCtrlState.stopping:
       output_accel = min(output_accel, 0.0)
       if output_accel > self.CP.stopAccel:
         output_accel -= self.CP.stoppingDecelRate * DT_CTRL
-      # Only floor decel at near-standstill; at speed, keep the PID entry decel
-      # so the car doesn't glide past the intended stop point.
       if CS.vEgo < 0.3:
         output_accel = max(output_accel, STOPPING_ACCEL_FLOOR)
+      self._a_target_slewed = float(np.clip(CS.aEgo, accel_limits[0], accel_limits[1]))
       self.pid.reset()
       self._was_off = False
       self._stopping_exit_slew_active = False
 
     elif self.long_control_state == LongCtrlState.starting:
       output_accel = self.CP.startAccel
+      self._a_target_slewed = float(np.clip(CS.aEgo, accel_limits[0], accel_limits[1]))
       self.pid.reset()
       self._was_off = False
       self._stopping_exit_slew_active = False
 
     else:
-      if self._was_off:
-        # Seed from aEgo so the PID doesn't start with a large error on engagement.
-        self.last_output_accel = float(np.clip(CS.aEgo, accel_limits[0], accel_limits[1]))
-        output_accel = self.last_output_accel
+      was_off = self._was_off
       self._was_off = False
-      output_accel = self.pid.update(a_target - CS.aEgo, speed=CS.vEgo, feedforward=a_target)
+      if was_off:
+        self._a_target_slewed = float(np.clip(CS.aEgo, accel_limits[0], accel_limits[1]))
+        self.last_output_accel = self._a_target_slewed
+        output_accel = self.last_output_accel
+        self.pid.reset()
+      else:
+        jerk_decel = interp(CS.vEgo, A_TARGET_JERK_DECEL_BP, A_TARGET_JERK_DECEL_V)
+        jerk_accel = interp(CS.vEgo, A_TARGET_JERK_ACCEL_BP, A_TARGET_JERK_ACCEL_V)
+        self._a_target_slewed = float(np.clip(
+          a_target,
+          self._a_target_slewed - jerk_decel * DT_CTRL,
+          self._a_target_slewed + jerk_accel * DT_CTRL,
+        ))
+        output_accel = self.pid.update(self._a_target_slewed - CS.aEgo, speed=CS.vEgo, feedforward=self._a_target_slewed)
       if self._stopping_exit_slew_active:
         output_accel = min(output_accel, self.last_output_accel + STOPPING_EXIT_RELEASE_RATE * DT_CTRL)
         if self.last_output_accel >= -0.05:
