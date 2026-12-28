@@ -1,0 +1,54 @@
+[
+ {
+  "why": "左側選單沒有翻譯",
+  "file": "openpilot/selfdrive/ui/sunnypilot/layouts/settings/settings.py",
+  "edits": [
+   [
+    "from openpilot.system.ui.lib.multilang import tr_noop\n",
+    "from openpilot.system.ui.lib.multilang import tr, tr_noop\n"
+   ],
+   [
+    "measure_text_cached(self.parent._font_medium, self.panel_info.name, 65)",
+    "measure_text_cached(self.parent._font_medium, tr(self.panel_info.name), 65)"
+   ],
+   [
+    "rl.draw_text_ex(self.parent._font_medium, self.panel_info.name, text_pos",
+    "rl.draw_text_ex(self.parent._font_medium, tr(self.panel_info.name), text_pos"
+   ]
+  ]
+ },
+ {
+  "why": "備份與還原的確認按鈕",
+  "file": "openpilot/selfdrive/ui/sunnypilot/layouts/settings/sunnylink.py",
+  "edits": [
+   [
+    "confirm_text=\"Backup\"",
+    "confirm_text=tr(\"Backup\")"
+   ],
+   [
+    "confirm_text=\"Restore\"",
+    "confirm_text=tr(\"Restore\")"
+   ]
+  ]
+ },
+ {
+  "why": "地圖搜尋提示",
+  "file": "openpilot/selfdrive/ui/sunnypilot/layouts/settings/osm.py",
+  "edits": [
+   [
+    "search_prompt=\"Perform a search\"",
+    "search_prompt=tr(\"Perform a search\")"
+   ]
+  ]
+ },
+ {
+  "why": "扭矩控制版本說明",
+  "file": "openpilot/selfdrive/ui/sunnypilot/layouts/settings/steering_sub_layouts/torque_settings.py",
+  "edits": [
+   [
+    "description=\"Select the version of Torque Control Tune to use.\"",
+    "description=lambda: tr(\"Select the version of Torque Control Tune to use.\")"
+   ]
+  ]
+ }
+]

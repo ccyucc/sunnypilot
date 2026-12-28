@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Put the Traditional Chinese translation and font into a sunnypilot release tree.
 
-usage: apply.py RELEASE_TREE REPORT.md
+usage: apply.py RELEASE_TREE REPORT.md CHANGED.txt
 Exit code 0: tree is safe to publish. Any error: do not publish.
 Strings without a translation stay English and are listed in the report.
 """
@@ -81,7 +81,27 @@ def quote(s):
   return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\t", "\\t").replace("\n", "\\n") + '"'
 
 
-def main(tree: Path, report: Path):
+def patch(tree: Path):
+  """Wrap a few interface texts that sunnypilot forgot to translate in tr(). Returns (changed files, skipped notes)"""
+  changed, skipped = [], []
+  for p in json.loads((HERE / "patches.json").read_text(encoding="utf-8")):
+    path = tree / p["file"]
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    if any(text.count(old) != 1 for old, _ in p["edits"]):
+      skipped.append(f"{p['why']} ({p['file']})")
+      continue
+    for old, new in p["edits"]:
+      text = text.replace(old, new)
+    names = {a.asname or a.name for n in ast.walk(ast.parse(text)) if isinstance(n, ast.ImportFrom) for a in n.names}
+    if "tr" not in names:
+      skipped.append(f"{p['why']} ({p['file']})")
+      continue
+    path.write_text(text, encoding="utf-8")
+    changed.append(p["file"])
+  return changed, skipped
+
+
+def main(tree: Path, report: Path, changed_list: Path):
   for f in (PO, FONT, MULTILANG):
     if not (tree / f).is_file():
       raise SystemExit(f"ERROR: {f} is missing in the release")
@@ -119,6 +139,9 @@ def main(tree: Path, report: Path):
   if got != strings or {k: p["forms"] for k, p in plurals.items()} != got_plurals:
     raise SystemExit("ERROR: the device would read the translation file differently")
 
+  patched, skipped = patch(tree)
+  changed_list.write_text("\n".join(sorted([PO, FONT, *patched])) + "\n", encoding="utf-8")
+
   texts, fstrings = extract(tree)
   if len(texts) < 400:
     raise SystemExit(f"ERROR: only {len(texts)} interface texts found, the release layout has changed")
@@ -130,6 +153,9 @@ def main(tree: Path, report: Path):
     lines += ["", "以下文字還沒有中文，會顯示英文，不影響功能：", ""]
     lines += [f"- `{json.dumps(t, ensure_ascii=False)}` ({f})" for t, f in {**missing, **new_f}.items()]
     lines += [f"- `{json.dumps(t, ensure_ascii=False)}` (官方翻譯格式或字型有問題，已略過)" for t in dropped if t not in missing]
+  if skipped:
+    lines += ["", "以下介面修正無法套用（官方程式已改變），相關文字可能顯示英文：", ""]
+    lines += [f"- {x}" for x in skipped]
   if not set(old_cmap) <= set(cmap):
     lines += ["", "注意：官方字型新增了本套件字型沒有的字。"]
   report.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -138,4 +164,4 @@ def main(tree: Path, report: Path):
 
 
 if __name__ == "__main__":
-  main(Path(sys.argv[1]).resolve(), Path(sys.argv[2]))
+  main(Path(sys.argv[1]).resolve(), Path(sys.argv[2]), Path(sys.argv[3]))
