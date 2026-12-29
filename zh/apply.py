@@ -129,6 +129,7 @@ def quote(s):
 def patch(tree: Path):
   """Wrap a few interface texts that sunnypilot forgot to translate in tr(). Returns (changed files, skipped notes)"""
   patterns = json.loads((HERE / "translations.json").read_text(encoding="utf-8"))["alert_patterns"]
+  font_chars = json.dumps("".join(map(chr, sorted(c for c in TTFont(HERE / "NotoSansCJKtc-Regular.otf").getBestCmap() if c > 0xA0))), ensure_ascii=False)
   listing = "(\n" + "".join(f"  {json.dumps(p, ensure_ascii=False)},\n" for p in patterns) + ")"
   changed, skipped = [], []
   for p in json.loads((HERE / "patches.json").read_text(encoding="utf-8")):
@@ -138,7 +139,7 @@ def patch(tree: Path):
       skipped.append(f"{p['why']} ({p['file']})")
       continue
     for old, new in p["edits"]:
-      text = text.replace(old, new.replace("@ALERT_PATTERNS@", listing))
+      text = text.replace(old, new.replace("@ALERT_PATTERNS@", listing).replace("@FONT_CHARS@", font_chars))
     names = {a.asname or a.name for n in ast.walk(ast.parse(text)) if isinstance(n, ast.ImportFrom) for a in n.names}
     if any("tr(" in new for _, new in p["edits"]) and "tr" not in names:
       skipped.append(f"{p['why']} ({p['file']})")

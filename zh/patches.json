@@ -392,5 +392,19 @@
     "  FONT_SIZE = 56\n"
    ]
   ]
+ },
+ {
+  "why": "字型：載入全部字元（語言清單、路名、Wi-Fi 名稱不再出現「?」）",
+  "file": "openpilot/system/ui/lib/application.py",
+  "edits": [
+   [
+    "NOTO_FONTS = {\n",
+    "ZH_CHT_CHARS = @FONT_CHARS@\nNOTO_FONTS = {\n"
+   ],
+   [
+    "      codepoints = sorted(map(ord, chars))\n      with as_file(FONT_DIR) as fspath:\n        font = rl.load_font_ex((fspath / NOTO_FONTS[language])",
+    "      codepoints = sorted(map(ord, chars))\n      if language == \"zh-CHT\":\n        # raylib searches glyphs in order, so the rarely used characters go last\n        codepoints += sorted(set(map(ord, ZH_CHT_CHARS)) - set(codepoints))\n      with as_file(FONT_DIR) as fspath:\n        font = rl.load_font_ex((fspath / NOTO_FONTS[language])"
+   ]
+  ]
  }
 ]
