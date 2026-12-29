@@ -564,5 +564,19 @@
     "days ago\", d).format(d)\n  return date.strftime(\"%Y/%m/%d\")"
    ]
   ]
+ },
+ {
+  "why": "目標分支只列出中文版（使用者要求）",
+  "file": "openpilot/selfdrive/ui/sunnypilot/layouts/settings/software.py",
+  "edits": [
+   [
+    "branches = [b for b in branches_str.split(\",\") if b]\n",
+    "branches = [b for b in branches_str.split(\",\") if b == \"release-tizi\"]  # the only branch with the Chinese build\n"
+   ],
+   [
+    "      TreeFolder(tr(\"Non-Prebuilt Branches\"), non_prebuilt_nodes),\n    ]\n",
+    "      TreeFolder(tr(\"Non-Prebuilt Branches\"), non_prebuilt_nodes),\n    ]\n    folders = [f for f in folders if f.nodes]\n"
+   ]
+  ]
  }
 ]
