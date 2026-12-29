@@ -22,6 +22,7 @@ FONT = "openpilot/selfdrive/assets/fonts/NotoSansCJKtc-Regular.otf"
 MULTILANG = "openpilot/system/ui/lib/multilang.py"
 SOURCES = ["openpilot/system/ui", UI]
 TR = ("tr", "trn", "tr_noop")
+OFFROAD = "openpilot/selfdrive/selfdrived/alerts_offroad.json"  # only read, never changed
 EVENTS = ["openpilot/selfdrive/selfdrived/events.py", "openpilot/sunnypilot/selfdrive/selfdrived/events.py",
           "openpilot/sunnypilot/selfdrive/selfdrived/events_base.py"]  # only read, never changed
 
@@ -59,6 +60,10 @@ def fstring(node):
 def extract(tree: Path):
   """Texts used by the comma 3X interface: {msgid: file}, and f-strings: {text: file}"""
   texts, fstrings = {}, {}
+  if (tree / OFFROAD).is_file():
+    for a in json.loads((tree / OFFROAD).read_text(encoding="utf-8")).values():
+      if a["text"] != "%1":
+        texts[a["text"]] = OFFROAD
   for base in SOURCES:
     for path in sorted((tree / base).rglob("*.py")):
       rel = path.relative_to(tree).as_posix()
@@ -71,6 +76,8 @@ def extract(tree: Path):
             texts.setdefault(s, rel)
           elif f := fstring(n.args[0]):
             fstrings.setdefault(f, rel)
+        elif isinstance(n, ast.Call) and getattr(n.func, "id", None) == "UiElement" and len(n.args) > 1 and fold(n.args[1]):
+          texts.setdefault(fold(n.args[1]), rel)  # developer info labels
   return texts, fstrings
 
 

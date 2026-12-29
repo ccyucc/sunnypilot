@@ -406,5 +406,163 @@
     "      codepoints = sorted(map(ord, chars))\n      if language == \"zh-CHT\":\n        # raylib searches glyphs in order, so the rarely used characters go last\n        codepoints += sorted(set(map(ord, ZH_CHT_CHARS)) - set(codepoints))\n      with as_file(FONT_DIR) as fspath:\n        font = rl.load_font_ex((fspath / NOTO_FONTS[language])"
    ]
   ]
+ },
+ {
+  "why": "主頁提醒訊息的中文",
+  "file": "openpilot/selfdrive/ui/widgets/offroad_alerts.py",
+  "edits": [
+   [
+    "class AlertColors:\n",
+    "def translate_alert(alert: dict) -> str:\n  # display only: the stored alert stays in English\n  extra = alert.get(\"extra\") or \"\"\n  number, _, unit = extra.partition(\" \")\n  extra = tr(\"{} hours\").format(number) if number.isdigit() and unit in (\"hour\", \"hours\") else tr(extra) if extra else \"\"\n  text = alert.get(\"text\") or \"\"\n  return (tr(text) if text else \"\").replace(\"%1\", extra)\n\n\nclass AlertColors:\n"
+   ],
+   [
+    "text = alert_json.get(\"text\", \"\").replace(\"%1\", alert_json.get(\"extra\", \"\"))",
+    "text = translate_alert(alert_json)"
+   ]
+  ]
+ },
+ {
+  "why": "綠燈、前車起步與停車計時的圓形提示",
+  "file": "openpilot/selfdrive/ui/sunnypilot/onroad/circular_alerts.py",
+  "edits": [
+   [
+    "from openpilot.system.ui.lib.text_measure",
+    "from openpilot.system.ui.lib.multilang import tr\nfrom openpilot.system.ui.lib.text_measure"
+   ],
+   [
+    "\"GREEN\\nLIGHT\"",
+    "tr(\"GREEN\\nLIGHT\")"
+   ],
+   [
+    "\"LEAD VEHICLE\\nDEPARTING\"",
+    "tr(\"LEAD VEHICLE\\nDEPARTING\")"
+   ],
+   [
+    "\"STOPPED\"\n",
+    "tr(\"STOPPED\")\n"
+   ]
+  ]
+ },
+ {
+  "why": "開發人員資訊的標籤",
+  "file": "openpilot/selfdrive/ui/sunnypilot/onroad/developer_ui/elements.py",
+  "edits": [
+   [
+    "from openpilot.system.ui.lib.text_measure",
+    "from openpilot.system.ui.lib.multilang import tr\nfrom openpilot.system.ui.lib.text_measure"
+   ],
+   [
+    "  total_width: float = 0.0\n",
+    "  total_width: float = 0.0\n\n  def __post_init__(self):\n    self.label = tr(self.label)\n"
+   ],
+   [
+    "UiElement(\"OFF | -\",",
+    "UiElement(tr(\"OFF | -\"),"
+   ],
+   [
+    "f\"{dir_value} | {value}\"",
+    "f\"{tr(dir_value)} | {value}\""
+   ]
+  ]
+ },
+ {
+  "why": "地圖下載狀態",
+  "file": "openpilot/selfdrive/ui/sunnypilot/layouts/settings/osm.py",
+  "edits": [
+   [
+    "set_text(ui_state.params.get(\"MapdVersion\") or \"Loading...\")",
+    "set_text(ui_state.params.get(\"MapdVersion\") or tr(\"Loading...\"))"
+   ],
+   [
+    "lambda: ui_state.params.get(\"MapdVersion\") or \"Loading...\")",
+    "lambda: ui_state.params.get(\"MapdVersion\") or tr(\"Loading...\"))"
+   ],
+   [
+    "      if failed:\n        text = \"0% - Downloading Maps\"",
+    "      if failed:\n        text = tr(\"{}% - Downloading Maps\").format(0)"
+   ],
+   [
+    "f\"{perc_int}% - Downloading Maps\"",
+    "tr(\"{}% - Downloading Maps\").format(perc_int)"
+   ],
+   [
+    "        self._current_percent = 0.0\n        text = \"0% - Downloading Maps\"",
+    "        self._current_percent = 0.0\n        text = tr(\"{}% - Downloading Maps\").format(0)"
+   ]
+  ]
+ },
+ {
+  "why": "分支清單的分類名稱",
+  "file": "openpilot/selfdrive/ui/sunnypilot/layouts/settings/software.py",
+  "edits": [
+   [
+    "TreeFolder(\"Prebuilt Branches\"",
+    "TreeFolder(tr(\"Prebuilt Branches\")"
+   ],
+   [
+    "TreeFolder(\"Non-Prebuilt Branches\"",
+    "TreeFolder(tr(\"Non-Prebuilt Branches\")"
+   ]
+  ]
+ },
+ {
+  "why": "模型清單的分類名稱",
+  "file": "openpilot/selfdrive/ui/sunnypilot/layouts/settings/models.py",
+  "edits": [
+   [
+    "TreeFolder(\"Favorites\"",
+    "TreeFolder(tr(\"Favorites\")"
+   ],
+   [
+    "f\" - (Updated: {m.group(1)})\"",
+    "tr(\" - (Updated: {})\").format(m.group(1))"
+   ]
+  ]
+ },
+ {
+  "why": "中文換行：依字換行，不再在空格處提早斷行",
+  "file": "openpilot/system/ui/lib/wrap_text.py",
+  "edits": [
+   [
+    "import raylib_nb as rl\n",
+    "import re\nimport raylib_nb as rl\n"
+   ],
+   [
+    "_cache: dict[int, list[str]] = {}\n",
+    "_CJK = re.compile(\"[\\u2e80-\\u2fff\\u3040-\\u9fff\\uf900-\\ufaff]\")\n_OPEN, _CLOSE = \"「『（《〈【\", \"，。、；：！？」』）》〉】…％\"\n# one Chinese character or one Latin word, together with the punctuation that must stay next to it\n_CJK_TOKEN = re.compile(rf\"[{_OPEN}]*(?:{_CJK.pattern}|[^\\s{_CJK.pattern[1:-1]}{_OPEN}{_CLOSE}]+)?[{_CLOSE}]*\\s*\")\n\n\ndef _wrap_cjk(font: rl.Font, paragraph: str, font_size: int, max_width: float, spacing: float) -> list[str]:\n  lines: list[str] = []\n  line, line_width = \"\", 0.0\n  for token in _CJK_TOKEN.findall(\" \".join(paragraph.split())):\n    if not token:\n      continue\n    if line and line_width + measure_text_cached(font, token.rstrip(), font_size, spacing).x > max_width:\n      lines.append(line.rstrip())\n      line, line_width = \"\", 0.0\n    width = measure_text_cached(font, token, font_size, spacing).x\n    if not line and width > max_width:\n      *full, token = _break_long_word(font, token.rstrip(), font_size, max_width, spacing)\n      lines.extend(full)\n      width = measure_text_cached(font, token, font_size, spacing).x\n    line += token\n    line_width += width + spacing\n  if line:\n    lines.append(line.rstrip())\n  return lines\n\n\n_cache: dict[int, list[str]] = {}\n"
+   ],
+   [
+    "    # Process each paragraph separately\n",
+    "    if _CJK.search(paragraph):\n      all_lines.extend(_wrap_cjk(font, paragraph, font_size, max_width, spacing))\n      continue\n\n    # Process each paragraph separately\n"
+   ]
+  ]
+ },
+ {
+  "why": "預設模型名稱",
+  "file": "openpilot/selfdrive/ui/sunnypilot/model_info.py",
+  "edits": [
+   [
+    "from openpilot.sunnypilot.models.model_name import",
+    "from openpilot.system.ui.lib.multilang import tr\nfrom openpilot.sunnypilot.models.model_name import"
+   ],
+   [
+    "f\"{default_model(source)} (Default)\"",
+    "tr(\"{} (Default)\").format(default_model(source))"
+   ]
+  ]
+ },
+ {
+  "why": "更新日期改用數字",
+  "file": "openpilot/selfdrive/ui/layouts/settings/software.py",
+  "edits": [
+   [
+    "  if not system_time_valid():\n    return date.strftime(\"%a %b %d %Y\")",
+    "  if not system_time_valid():\n    return date.strftime(\"%Y/%m/%d\")"
+   ],
+   [
+    "days ago\", d).format(d)\n  return date.strftime(\"%a %b %d %Y\")",
+    "days ago\", d).format(d)\n  return date.strftime(\"%Y/%m/%d\")"
+   ]
+  ]
  }
 ]
