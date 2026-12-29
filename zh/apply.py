@@ -22,6 +22,8 @@ FONT = "openpilot/selfdrive/assets/fonts/NotoSansCJKtc-Regular.otf"
 MULTILANG = "openpilot/system/ui/lib/multilang.py"
 SOURCES = ["openpilot/system/ui", UI]
 TR = ("tr", "trn", "tr_noop")
+EVENTS = ["openpilot/selfdrive/selfdrived/events.py", "openpilot/sunnypilot/selfdrive/selfdrived/events.py",
+          "openpilot/sunnypilot/selfdrive/selfdrived/events_base.py"]  # only read, never changed
 
 
 def device_loader(tree: Path):
@@ -72,6 +74,49 @@ def extract(tree: Path):
   return texts, fstrings
 
 
+def variants(node):
+  """Possible texts of an alert argument, with every value shown as {}"""
+  if isinstance(node, ast.Constant):
+    return [node.value] if isinstance(node.value, str) else []
+  if isinstance(node, ast.IfExp):
+    return variants(node.body) + variants(node.orelse)
+  if isinstance(node, ast.JoinedStr):
+    out = [""]
+    for v in node.values:
+      parts = variants(v) if isinstance(v, ast.Constant) else variants(getattr(v, "value", v)) or ["{}"]
+      out = [a + b for a in out for b in parts]
+    return out
+  return []
+
+
+def extract_alerts(tree: Path):
+  """Texts of the onroad alerts: {text: file}"""
+  texts = {}
+  for rel in EVENTS:
+    if not (tree / rel).is_file():
+      continue
+    todo = [ast.parse((tree / rel).read_text(encoding="utf-8"))]
+    while todo:
+      n = todo.pop()
+      if isinstance(n, ast.If) and "'mici'" in ast.unparse(n.test):  # comma four only
+        todo += n.orelse
+        continue
+      todo += ast.iter_child_nodes(n)
+      args = []
+      if isinstance(n, ast.Call):
+        name = getattr(n.func, "id", getattr(n.func, "attr", ""))
+        if name.lower().endswith("alert") or name == "__init__":
+          args = n.args[:2] + [k.value for k in n.keywords if (k.arg or "").startswith("alert_text")]
+      elif isinstance(n, ast.FunctionDef) and n.name == "__init__":
+        args = n.args.defaults
+      elif isinstance(n, (ast.Assign, ast.Return)) and n.value is not None:
+        args = [a for a in [n.value] if any(" " in v for v in variants(a))]
+      for v in (v for a in args for v in variants(a)):
+        if re.search(r"[A-Za-z]{2}|[{]", v):
+          texts.setdefault(v, rel)
+  return texts
+
+
 def shape(text):
   fields = [f"{{{a}:{b}!{c}}}" for _, a, b, c in string.Formatter().parse(text) if a is not None]
   return sorted(fields + re.findall(r"%(?:n|\d+)", text) + re.findall(r"<[^>]+>", text)) + [text.count("\n")]
@@ -83,6 +128,8 @@ def quote(s):
 
 def patch(tree: Path):
   """Wrap a few interface texts that sunnypilot forgot to translate in tr(). Returns (changed files, skipped notes)"""
+  patterns = json.loads((HERE / "translations.json").read_text(encoding="utf-8"))["alert_patterns"]
+  listing = "(\n" + "".join(f"  {json.dumps(p, ensure_ascii=False)},\n" for p in patterns) + ")"
   changed, skipped = [], []
   for p in json.loads((HERE / "patches.json").read_text(encoding="utf-8")):
     path = tree / p["file"]
@@ -91,7 +138,7 @@ def patch(tree: Path):
       skipped.append(f"{p['why']} ({p['file']})")
       continue
     for old, new in p["edits"]:
-      text = text.replace(old, new)
+      text = text.replace(old, new.replace("@ALERT_PATTERNS@", listing))
     names = {a.asname or a.name for n in ast.walk(ast.parse(text)) if isinstance(n, ast.ImportFrom) for a in n.names}
     if "tr" not in names:
       skipped.append(f"{p['why']} ({p['file']})")
@@ -120,6 +167,11 @@ def main(tree: Path, report: Path, changed_list: Path):
         raise SystemExit(f"ERROR: bad translation for {k!r}")
       dropped.append(k)
       del strings[k]
+  alerts = {**ours["alerts"], **ours["alert_patterns"]}
+  for k, v in alerts.items():  # an alert may use fewer lines than the English one
+    if shape(k)[:-1] != shape(v)[:-1] or any(ord(c) > 31 and ord(c) not in cmap for c in v):
+      raise SystemExit(f"ERROR: bad alert translation for {k!r}")
+    strings.setdefault(k, v)
   for k, p in plurals.items():
     if any(ord(c) not in cmap for f in p["forms"] for c in f):
       raise SystemExit(f"ERROR: plural translation needs a glyph the font lacks: {k!r}")
@@ -148,10 +200,16 @@ def main(tree: Path, report: Path, changed_list: Path):
   missing = {t: f for t, f in texts.items() if t not in strings and t not in plurals}
   new_f = {t: f for t, f in fstrings.items() if t not in ours["fstrings"]}
 
-  lines = [f"介面文字 {len(texts)} 條，已翻譯 {len(texts) - len(missing)} 條。"]
-  if missing or new_f or dropped:
+  alert_texts = extract_alerts(tree)
+  missing_alerts = {t: f for t, f in alert_texts.items() if t not in strings and t not in ours["alert_ignore"]}
+
+  lines = [f"介面文字 {len(texts)} 條，已翻譯 {len(texts) - len(missing)} 條。",
+           f"行車警示 {len(alert_texts)} 條，未翻譯 {len(missing_alerts)} 條。"]
+  if len(alert_texts) < 100:
+    skipped.append("行車警示的來源檔已改變，無法確認是否有新的警示")
+  if missing or missing_alerts or new_f or dropped:
     lines += ["", "以下文字還沒有中文，會顯示英文，不影響功能：", ""]
-    lines += [f"- `{json.dumps(t, ensure_ascii=False)}` ({f})" for t, f in {**missing, **new_f}.items()]
+    lines += [f"- `{json.dumps(t, ensure_ascii=False)}` ({f})" for t, f in {**missing, **missing_alerts, **new_f}.items()]
     lines += [f"- `{json.dumps(t, ensure_ascii=False)}` (官方翻譯格式或字型有問題，已略過)" for t in dropped if t not in missing]
   if skipped:
     lines += ["", "以下介面修正無法套用（官方程式已改變），相關文字可能顯示英文：", ""]
@@ -160,7 +218,7 @@ def main(tree: Path, report: Path, changed_list: Path):
     lines += ["", "注意：官方字型新增了本套件字型沒有的字。"]
   report.write_text("\n".join(lines) + "\n", encoding="utf-8")
   print("\n".join(lines))
-  print(f"UNTRANSLATED={len(missing) + len(new_f)}")
+  print(f"UNTRANSLATED={len(missing) + len(missing_alerts) + len(new_f)}")
 
 
 if __name__ == "__main__":

@@ -50,5 +50,27 @@
     "description=lambda: tr(\"Select the version of Torque Control Tune to use.\")"
    ]
   ]
+ },
+ {
+  "why": "行車警示的中文顯示",
+  "file": "openpilot/selfdrive/ui/onroad/alert_renderer.py",
+  "edits": [
+   [
+    "import time\nimport raylib_nb as rl\n",
+    "import re\nimport time\nfrom functools import lru_cache\nimport raylib_nb as rl\n"
+   ],
+   [
+    "from openpilot.system.ui.lib.multilang import tr\n",
+    "from openpilot.system.ui.lib.multilang import multilang, tr\n"
+   ],
+   [
+    "def get_alert(sm: messaging.SubMaster) -> Alert | None:\n",
+    "ALERT_PATTERNS = @ALERT_PATTERNS@\n\n\n@lru_cache(maxsize=256)\ndef translate_alert(text: str, language: str) -> str:\n  \"\"\"Display text of an onroad alert. Anything without a translation is shown as it is.\"\"\"\n  if not text:\n    return text\n  try:\n    if (translated := tr(text)) != text:\n      return translated\n    for pattern in ALERT_PATTERNS:\n      if (translated := tr(pattern)) != pattern and (m := re.fullmatch(\"(.+?)\".join(map(re.escape, pattern.split(\"{}\"))), text)):\n        return translated.format(*map(tr, m.groups()))\n  except Exception:\n    pass\n  return text\n\n\ndef get_alert(sm: messaging.SubMaster) -> Alert | None:\n"
+   ],
+   [
+    "Alert(text1=ss.alertText1, text2=ss.alertText2,",
+    "Alert(text1=translate_alert(ss.alertText1, multilang.language), text2=translate_alert(ss.alertText2, multilang.language),"
+   ]
+  ]
  }
 ]
