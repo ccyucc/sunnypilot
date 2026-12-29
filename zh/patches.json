@@ -262,5 +262,135 @@
     "tr(self._net_type), text_pos, 40,"
    ]
   ]
+ },
+ {
+  "why": "字放大：主頁中間",
+  "file": "openpilot/selfdrive/ui/widgets/prime.py",
+  "edits": [
+   [
+    "rect.x + 80, rect.y + 90\n",
+    "rect.x + 80, rect.y + 60\n"
+   ],
+   [
+    "rl.Rectangle(x, y, w, 90), tr(\"Upgrade Now\"), 75,",
+    "rl.Rectangle(x, y, w, 110), tr(\"Upgrade Now\"), 90,"
+   ],
+   [
+    "connect.comma.ai\"), 56, int(w)",
+    "connect.comma.ai\"), 66, int(w)"
+   ],
+   [
+    "measure_text_cached(font, wrapped_text, 56)",
+    "measure_text_cached(font, wrapped_text, 66)"
+   ],
+   [
+    "rl.Vector2(x, desc_y), 56,",
+    "rl.Vector2(x, desc_y), 66,"
+   ],
+   [
+    "features_y, w, 50), tr(\"PRIME FEATURES:\"), 41,",
+    "features_y, w, 60), tr(\"PRIME FEATURES:\"), 50,"
+   ],
+   [
+    "features_y + 80 + i * 65\n",
+    "features_y + 84 + i * 78\n"
+   ],
+   [
+    "rl.Rectangle(x, item_y, 100, 60), \"✓\", 50,",
+    "rl.Rectangle(x, item_y, 100, 76), \"✓\", 60,"
+   ],
+   [
+    "rl.Rectangle(x + 60, item_y, w - 60, 60), feature, 50)",
+    "rl.Rectangle(x + 72, item_y, w - 72, 76), feature, 60)"
+   ],
+   [
+    "rect.width, 230), 0.1",
+    "rect.width, 250), 0.1"
+   ],
+   [
+    "rl.Vector2(x, y), 41,",
+    "rl.Vector2(x, y), 50,"
+   ],
+   [
+    "rl.Vector2(x, y + 61), 75,",
+    "rl.Vector2(x, y + 70), 86,"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：主頁右側",
+  "file": "openpilot/selfdrive/ui/widgets/setup.py",
+  "edits": [
+   [
+    "rl.Vector2(x, y), 75, 0",
+    "rl.Vector2(x, y), 90, 0"
+   ],
+   [
+    "y += 113  #",
+    "y += 130  #"
+   ],
+   [
+    "wrap_text(light_font, desc, 50,",
+    "wrap_text(light_font, desc, 55,"
+   ],
+   [
+    "draw_text_ex(light_font, line, rl.Vector2(x, y), 50,",
+    "draw_text_ex(light_font, line, rl.Vector2(x, y), 55,"
+   ],
+   [
+    "y += 50 * FONT_SCALE",
+    "y += 55 * FONT_SCALE"
+   ],
+   [
+    "rect.width, 500), 0.04",
+    "rect.width, 570), 0.04"
+   ],
+   [
+    "font_weight=FontWeight.MEDIUM, font_size=64)",
+    "font_weight=FontWeight.MEDIUM, font_size=70)"
+   ],
+   [
+    "wrap_text(desc_font, desc_text, 40,",
+    "wrap_text(desc_font, desc_text, 50,"
+   ],
+   [
+    "draw_text_ex(desc_font, line, rl.Vector2(x, y), 40,",
+    "draw_text_ex(desc_font, line, rl.Vector2(x, y), 50,"
+   ],
+   [
+    "y += 40 * FONT_SCALE",
+    "y += 50 * FONT_SCALE"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：主頁通知按鈕",
+  "file": "openpilot/selfdrive/ui/layouts/home.py",
+  "edits": [
+   [
+    "HEAD_BUTTON_FONT_SIZE = 40\n",
+    "HEAD_BUTTON_FONT_SIZE = 46\n"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：主頁右上角版本",
+  "file": "openpilot/selfdrive/ui/sunnypilot/layouts/home.py",
+  "edits": [
+   [
+    "\nBRAND_FONT_SIZE = 48\n",
+    "\nBRAND_FONT_SIZE = 53\n"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：主頁提醒訊息",
+  "file": "openpilot/selfdrive/ui/widgets/offroad_alerts.py",
+  "edits": [
+   [
+    "  FONT_SIZE = 48\n",
+    "  FONT_SIZE = 56\n"
+   ]
+  ]
  }
 ]
