@@ -248,5 +248,19 @@
     "text=\"\",\n      font_size=50,"
    ]
   ]
+ },
+ {
+  "why": "字放大：主頁左側狀態",
+  "file": "openpilot/selfdrive/ui/layouts/sidebar.py",
+  "edits": [
+   [
+    "\nFONT_SIZE = 35\n",
+    "\nFONT_SIZE = 46\n"
+   ],
+   [
+    "tr(self._net_type), text_pos, FONT_SIZE,",
+    "tr(self._net_type), text_pos, 40,"
+   ]
+  ]
  }
 ]
