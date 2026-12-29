@@ -140,7 +140,7 @@ def patch(tree: Path):
     for old, new in p["edits"]:
       text = text.replace(old, new.replace("@ALERT_PATTERNS@", listing))
     names = {a.asname or a.name for n in ast.walk(ast.parse(text)) if isinstance(n, ast.ImportFrom) for a in n.names}
-    if "tr" not in names:
+    if any("tr(" in new for _, new in p["edits"]) and "tr" not in names:
       skipped.append(f"{p['why']} ({p['file']})")
       continue
     path.write_text(text, encoding="utf-8")
@@ -192,7 +192,7 @@ def main(tree: Path, report: Path, changed_list: Path):
     raise SystemExit("ERROR: the device would read the translation file differently")
 
   patched, skipped = patch(tree)
-  changed_list.write_text("\n".join(sorted([PO, FONT, *patched])) + "\n", encoding="utf-8")
+  changed_list.write_text("\n".join(sorted({PO, FONT, *patched})) + "\n", encoding="utf-8")
 
   texts, fstrings = extract(tree)
   if len(texts) < 400:
@@ -212,7 +212,7 @@ def main(tree: Path, report: Path, changed_list: Path):
     lines += [f"- `{json.dumps(t, ensure_ascii=False)}` ({f})" for t, f in {**missing, **missing_alerts, **new_f}.items()]
     lines += [f"- `{json.dumps(t, ensure_ascii=False)}` (官方翻譯格式或字型有問題，已略過)" for t in dropped if t not in missing]
   if skipped:
-    lines += ["", "以下介面修正無法套用（官方程式已改變），相關文字可能顯示英文：", ""]
+    lines += ["", "以下介面修正無法套用（官方程式已改變），相關文字可能顯示英文，或恢復原本的大小：", ""]
     lines += [f"- {x}" for x in skipped]
   if not set(old_cmap) <= set(cmap):
     lines += ["", "注意：官方字型新增了本套件字型沒有的字。"]

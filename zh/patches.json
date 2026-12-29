@@ -72,5 +72,181 @@
     "Alert(text1=translate_alert(ss.alertText1, multilang.language), text2=translate_alert(ss.alertText2, multilang.language),"
    ]
   ]
+ },
+ {
+  "why": "ICBM 無法使用時的說明",
+  "file": "openpilot/selfdrive/ui/sunnypilot/layouts/settings/cruise.py",
+  "edits": [
+   [
+    "long_desc = ICMB_UNAVAILABLE\n",
+    "long_desc = tr(ICMB_UNAVAILABLE)\n"
+   ],
+   [
+    "+= \" \" + ICMB_UNAVAILABLE_LONG_AVAILABLE\n",
+    "+= \" \" + tr(ICMB_UNAVAILABLE_LONG_AVAILABLE)\n"
+   ],
+   [
+    "+= \" \" + ICMB_UNAVAILABLE_LONG_UNAVAILABLE\n",
+    "+= \" \" + tr(ICMB_UNAVAILABLE_LONG_UNAVAILABLE)\n"
+   ],
+   [
+    "\"<b>\" + tr(long_desc) + \"</b>",
+    "\"<b>\" + long_desc + \"</b>"
+   ]
+  ]
+ },
+ {
+  "why": "煞車時橫向控制選項的說明",
+  "file": "openpilot/selfdrive/ui/sunnypilot/layouts/settings/steering_sub_layouts/mads_settings.py",
+  "edits": [
+   [
+    "desc = \"<b>\" + opt[1] + \"</b>\" if button_index == MADS_STEERING_MODE_OPTIONS.index(opt) else opt[1]\n",
+    "desc = \"<b>\" + tr(opt[1]) + \"</b>\" if button_index == MADS_STEERING_MODE_OPTIONS.index(opt) else tr(opt[1])\n"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：設定項目與說明",
+  "file": "openpilot/system/ui/sunnypilot/lib/styles.py",
+  "edits": [
+   [
+    "ITEM_TEXT_FONT_SIZE = 50\n",
+    "ITEM_TEXT_FONT_SIZE = 62\n"
+   ],
+   [
+    "ITEM_DESC_FONT_SIZE = 40\n",
+    "ITEM_DESC_FONT_SIZE = 50\n"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：設定項目、說明與按鈕",
+  "file": "openpilot/system/ui/widgets/list_view.py",
+  "edits": [
+   [
+    "ITEM_TEXT_FONT_SIZE = 50\n",
+    "ITEM_TEXT_FONT_SIZE = 62\n"
+   ],
+   [
+    "ITEM_DESC_FONT_SIZE = 40\n",
+    "ITEM_DESC_FONT_SIZE = 50\n"
+   ],
+   [
+    "\nBUTTON_FONT_SIZE = 35\n",
+    "\nBUTTON_FONT_SIZE = 44\n"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：選項按鈕",
+  "file": "openpilot/system/ui/sunnypilot/widgets/list_view.py",
+  "edits": [
+   [
+    "measure_text_cached(self._font, text, 40)",
+    "measure_text_cached(self._font, text, 48)"
+   ],
+   [
+    "rl.Vector2(text_x, text_y), 40, 0, current_text_color",
+    "rl.Vector2(text_x, text_y), 48, 0, current_text_color"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：左側選單",
+  "file": "openpilot/selfdrive/ui/sunnypilot/layouts/settings/settings.py",
+  "edits": [
+   [
+    "tr(self.panel_info.name), 65)",
+    "tr(self.panel_info.name), 66)"
+   ],
+   [
+    "text_pos, 55, 0, text_color",
+    "text_pos, 66, 0, text_color"
+   ],
+   [
+    "\nICON_SIZE = 70\n",
+    "\nICON_SIZE = 60\n"
+   ],
+   [
+    "content_x = rect.x + 90\n",
+    "content_x = rect.x + 70\n"
+   ],
+   [
+    "OP.SIDEBAR_WIDTH - 50, OP.NAV_BTN_HEIGHT",
+    "OP.SIDEBAR_WIDTH - 30, OP.NAV_BTN_HEIGHT"
+   ],
+   [
+    "content_x += ICON_SIZE + 20\n",
+    "content_x += ICON_SIZE + 12\n"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：模型狀態列（維持原大小才放得下）",
+  "file": "openpilot/system/ui/sunnypilot/widgets/download_status.py",
+  "edits": [
+   [
+    "\nFONT_SIZE = style.ITEM_TEXT_FONT_SIZE\n",
+    "\nFONT_SIZE = 50\n"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：車輛頁說明",
+  "file": "openpilot/selfdrive/ui/sunnypilot/layouts/settings/vehicle/platform_selector.py",
+  "edits": [
+   [
+    "rl.Rectangle(0, 0, 0, 350)",
+    "rl.Rectangle(0, 0, 0, 390)"
+   ],
+   [
+    "manually.\"), rl.Vector2(x, y), 40,",
+    "manually.\"), rl.Vector2(x, y), 50,"
+   ],
+   [
+    "status:\"), rl.Vector2(x, y), 40,",
+    "status:\"), rl.Vector2(x, y), 50,"
+   ],
+   [
+    "int(y + 5), 30, 30, color",
+    "int(y + 9), 34, 34, color"
+   ],
+   [
+    "rl.Vector2(x + 50, y - 7), 40, 0, text_color)\n      y += 50\n",
+    "rl.Vector2(x + 55, y - 7), 50, 0, text_color)\n      y += 64\n"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：Firehose 頁",
+  "file": "openpilot/selfdrive/ui/layouts/settings/firehose.py",
+  "edits": [
+   [
+    "gui_app.font(FontWeight.NORMAL), 45, rl.WHITE",
+    "gui_app.font(FontWeight.NORMAL), 52, rl.WHITE"
+   ],
+   [
+    "gui_app.font(FontWeight.NORMAL), 40, self.LIGHT_GRAY",
+    "gui_app.font(FontWeight.NORMAL), 50, self.LIGHT_GRAY"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：sunnylink 頁",
+  "file": "openpilot/selfdrive/ui/sunnypilot/layouts/settings/sunnylink.py",
+  "edits": [
+   [
+    "configuration\"),\n      font_size=40,",
+    "configuration\"),\n      font_size=50,"
+   ],
+   [
+    "      font_size=35,\n",
+    "      font_size=46,\n"
+   ],
+   [
+    "text=\"\",\n      font_size=40,",
+    "text=\"\",\n      font_size=50,"
+   ]
+  ]
  }
 ]
