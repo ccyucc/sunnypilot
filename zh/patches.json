@@ -331,15 +331,15 @@
    ],
    [
     "wrap_text(light_font, desc, 50,",
-    "wrap_text(light_font, desc, 55,"
+    "wrap_text(light_font, desc, 58,"
    ],
    [
     "draw_text_ex(light_font, line, rl.Vector2(x, y), 50,",
-    "draw_text_ex(light_font, line, rl.Vector2(x, y), 55,"
+    "draw_text_ex(light_font, line, rl.Vector2(x, y), 58,"
    ],
    [
     "y += 50 * FONT_SCALE",
-    "y += 55 * FONT_SCALE"
+    "y += 58 * FONT_SCALE"
    ],
    [
     "rect.width, 500), 0.04",
