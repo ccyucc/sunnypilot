@@ -115,7 +115,7 @@
    ],
    [
     "ITEM_DESC_FONT_SIZE = 40\n",
-    "ITEM_DESC_FONT_SIZE = 50\n"
+    "ITEM_DESC_FONT_SIZE = 54\n"
    ]
   ]
  },
@@ -129,11 +129,11 @@
    ],
    [
     "ITEM_DESC_FONT_SIZE = 40\n",
-    "ITEM_DESC_FONT_SIZE = 50\n"
+    "ITEM_DESC_FONT_SIZE = 54\n"
    ],
    [
     "\nBUTTON_FONT_SIZE = 35\n",
-    "\nBUTTON_FONT_SIZE = 44\n"
+    "\nBUTTON_FONT_SIZE = 50\n"
    ]
   ]
  },
@@ -143,11 +143,11 @@
   "edits": [
    [
     "measure_text_cached(self._font, text, 40)",
-    "measure_text_cached(self._font, text, 48)"
+    "measure_text_cached(self._font, text, 54)"
    ],
    [
     "rl.Vector2(text_x, text_y), 40, 0, current_text_color",
-    "rl.Vector2(text_x, text_y), 48, 0, current_text_color"
+    "rl.Vector2(text_x, text_y), 54, 0, current_text_color"
    ]
   ]
  },
@@ -157,11 +157,11 @@
   "edits": [
    [
     "tr(self.panel_info.name), 65)",
-    "tr(self.panel_info.name), 66)"
+    "tr(self.panel_info.name), 72)"
    ],
    [
     "text_pos, 55, 0, text_color",
-    "text_pos, 66, 0, text_color"
+    "text_pos, 72, 0, text_color"
    ],
    [
     "\nICON_SIZE = 70\n",
@@ -223,11 +223,11 @@
   "edits": [
    [
     "gui_app.font(FontWeight.NORMAL), 45, rl.WHITE",
-    "gui_app.font(FontWeight.NORMAL), 52, rl.WHITE"
+    "gui_app.font(FontWeight.NORMAL), 56, rl.WHITE"
    ],
    [
     "gui_app.font(FontWeight.NORMAL), 40, self.LIGHT_GRAY",
-    "gui_app.font(FontWeight.NORMAL), 50, self.LIGHT_GRAY"
+    "gui_app.font(FontWeight.NORMAL), 54, self.LIGHT_GRAY"
    ]
   ]
  },
@@ -237,15 +237,15 @@
   "edits": [
    [
     "configuration\"),\n      font_size=40,",
-    "configuration\"),\n      font_size=50,"
+    "configuration\"),\n      font_size=54,"
    ],
    [
     "      font_size=35,\n",
-    "      font_size=46,\n"
+    "      font_size=50,\n"
    ],
    [
     "text=\"\",\n      font_size=40,",
-    "text=\"\",\n      font_size=50,"
+    "text=\"\",\n      font_size=54,"
    ]
   ]
  },
@@ -255,11 +255,11 @@
   "edits": [
    [
     "\nFONT_SIZE = 35\n",
-    "\nFONT_SIZE = 46\n"
+    "\nFONT_SIZE = 50\n"
    ],
    [
     "tr(self._net_type), text_pos, FONT_SIZE,",
-    "tr(self._net_type), text_pos, 40,"
+    "tr(self._net_type), text_pos, 44,"
    ]
   ]
  },
@@ -289,7 +289,7 @@
    ],
    [
     "features_y, w, 50), tr(\"PRIME FEATURES:\"), 41,",
-    "features_y, w, 60), tr(\"PRIME FEATURES:\"), 50,"
+    "features_y, w, 60), tr(\"PRIME FEATURES:\"), 56,"
    ],
    [
     "features_y + 80 + i * 65\n",
@@ -309,7 +309,7 @@
    ],
    [
     "rl.Vector2(x, y), 41,",
-    "rl.Vector2(x, y), 50,"
+    "rl.Vector2(x, y), 56,"
    ],
    [
     "rl.Vector2(x, y + 61), 75,",
@@ -331,15 +331,15 @@
    ],
    [
     "wrap_text(light_font, desc, 50,",
-    "wrap_text(light_font, desc, 58,"
+    "wrap_text(light_font, desc, 64,"
    ],
    [
     "draw_text_ex(light_font, line, rl.Vector2(x, y), 50,",
-    "draw_text_ex(light_font, line, rl.Vector2(x, y), 58,"
+    "draw_text_ex(light_font, line, rl.Vector2(x, y), 64,"
    ],
    [
     "y += 50 * FONT_SCALE",
-    "y += 58 * FONT_SCALE"
+    "y += 64 * FONT_SCALE"
    ],
    [
     "rect.width, 500), 0.04",
@@ -351,15 +351,15 @@
    ],
    [
     "wrap_text(desc_font, desc_text, 40,",
-    "wrap_text(desc_font, desc_text, 50,"
+    "wrap_text(desc_font, desc_text, 58,"
    ],
    [
     "draw_text_ex(desc_font, line, rl.Vector2(x, y), 40,",
-    "draw_text_ex(desc_font, line, rl.Vector2(x, y), 50,"
+    "draw_text_ex(desc_font, line, rl.Vector2(x, y), 58,"
    ],
    [
     "y += 40 * FONT_SCALE",
-    "y += 50 * FONT_SCALE"
+    "y += 58 * FONT_SCALE"
    ]
   ]
  },
@@ -369,7 +369,7 @@
   "edits": [
    [
     "HEAD_BUTTON_FONT_SIZE = 40\n",
-    "HEAD_BUTTON_FONT_SIZE = 46\n"
+    "HEAD_BUTTON_FONT_SIZE = 52\n"
    ]
   ]
  },
@@ -379,7 +379,7 @@
   "edits": [
    [
     "\nBRAND_FONT_SIZE = 48\n",
-    "\nBRAND_FONT_SIZE = 53\n"
+    "\nBRAND_FONT_SIZE = 56\n"
    ]
   ]
  },
@@ -389,7 +389,7 @@
   "edits": [
    [
     "  FONT_SIZE = 48\n",
-    "  FONT_SIZE = 56\n"
+    "  FONT_SIZE = 64\n"
    ]
   ]
  },
@@ -576,6 +576,270 @@
    [
     "      TreeFolder(tr(\"Non-Prebuilt Branches\"), non_prebuilt_nodes),\n    ]\n",
     "      TreeFolder(tr(\"Non-Prebuilt Branches\"), non_prebuilt_nodes),\n    ]\n    folders = [f for f in folders if f.nodes]\n"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：設定車速與車速單位",
+  "file": "openpilot/selfdrive/ui/onroad/hud_renderer.py",
+  "edits": [
+   [
+    "speed_unit: int = 66",
+    "speed_unit: int = 80"
+   ],
+   [
+    "max_speed: int = 40",
+    "max_speed: int = 52"
+   ],
+   [
+    "set_speed: int = 90",
+    "set_speed: int = 100"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：設定車速上方的小字",
+  "file": "openpilot/selfdrive/ui/sunnypilot/onroad/hud_renderer.py",
+  "edits": [
+   [
+    "max_str_size = 60 if self.show_icbm_status else 40",
+    "max_str_size = 70 if self.show_icbm_status else 52"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：速限牌與前方速限",
+  "file": "openpilot/selfdrive/ui/sunnypilot/onroad/speed_limit.py",
+  "edits": [
+   [
+    "font_size = 70 if len(val) >= 3 else 85",
+    "font_size = 90 if len(val) >= 3 else 112"
+   ],
+   [
+    "font_scale = 0.5 if len(sub) < 3 else 0.45",
+    "font_scale = 0.63 if len(sub) < 3 else 0.56"
+   ],
+   [
+    "\"AHEAD\", 40,",
+    "\"AHEAD\", 44,"
+   ],
+   [
+    "speed_limit_ahead)), 70,",
+    "speed_limit_ahead)), 80,"
+   ],
+   [
+    "speed_limit_ahead_dist), 36,",
+    "speed_limit_ahead_dist), 40,"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：行車警示",
+  "file": "openpilot/selfdrive/ui/onroad/alert_renderer.py",
+  "edits": [
+   [
+    "ALERT_FONT_SMALL = 66",
+    "ALERT_FONT_SMALL = 80"
+   ],
+   [
+    "ALERT_FONT_MEDIUM = 74",
+    "ALERT_FONT_MEDIUM = 92"
+   ],
+   [
+    "ALERT_FONT_BIG = 88",
+    "ALERT_FONT_BIG = 104"
+   ],
+   [
+    "132 if is_long else 177",
+    "132 if is_long else 200"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：綠燈、前車起步與停車計時",
+  "file": "openpilot/selfdrive/ui/sunnypilot/onroad/circular_alerts.py",
+  "edits": [
+   [
+    "    text_size = 48\n",
+    "    text_size = 56\n"
+   ],
+   [
+    "top_text_size = 80\n",
+    "top_text_size = 100\n"
+   ],
+   [
+    "timer_text_size = 100\n",
+    "timer_text_size = 130\n"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：前車數據",
+  "file": "openpilot/selfdrive/ui/sunnypilot/onroad/chevron_metrics.py",
+  "edits": [
+   [
+    "font_size = 40\n",
+    "font_size = 48\n"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：開發者介面",
+  "file": "openpilot/selfdrive/ui/sunnypilot/onroad/developer_ui/__init__.py",
+  "edits": [
+   [
+    "label_size = 28\n",
+    "label_size = 34\n"
+   ],
+   [
+    "value_size = 60\n",
+    "value_size = 66\n"
+   ],
+   [
+    "unit_size = 28\n",
+    "unit_size = 32\n"
+   ],
+   [
+    "    font_size = 38\n    element_widths",
+    "    font_size = 40\n    element_widths"
+   ],
+   [
+    "    font_size = 38\n    start_x",
+    "    font_size = 40\n    start_x"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：加減調整的數值",
+  "file": "openpilot/system/ui/sunnypilot/widgets/option_control.py",
+  "edits": [
+   [
+    "\nVALUE_FONT_SIZE = 50\n",
+    "\nVALUE_FONT_SIZE = 58\n"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：初始最高速度",
+  "file": "openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py",
+  "edits": [
+   [
+    "\nVALUE_FONT_SIZE = 50\n",
+    "\nVALUE_FONT_SIZE = 58\n"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：地圖下載進度",
+  "file": "openpilot/system/ui/sunnypilot/widgets/progress_bar.py",
+  "edits": [
+   [
+    "font_size = 40\n",
+    "font_size = 46\n"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：網路頁",
+  "file": "openpilot/system/ui/widgets/network.py",
+  "edits": [
+   [
+    "status_text, font_size=48,",
+    "status_text, font_size=54,"
+   ],
+   [
+    "n), font_size=55,",
+    "n), font_size=62,"
+   ],
+   [
+    "font_size=45)",
+    "font_size=50)"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：更新內容與法規說明",
+  "file": "openpilot/system/ui/widgets/html_render.py",
+  "edits": [
+   [
+    "text_size.get(ElementType.P, 48)",
+    "text_size.get(ElementType.P, 56)"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：長篇確認文字",
+  "file": "openpilot/system/ui/widgets/confirm_dialog.py",
+  "edits": [
+   [
+    "{ElementType.P: 50}",
+    "{ElementType.P: 56}"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：鍵盤",
+  "file": "openpilot/system/ui/widgets/keyboard.py",
+  "edits": [
+   [
+    "Label(\"\", 55,",
+    "Label(\"\", 60,"
+   ],
+   [
+    "font_size=85,",
+    "font_size=96,"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：配對頁步驟",
+  "file": "openpilot/selfdrive/ui/widgets/pairing_dialog.py",
+  "edits": [
+   [
+    "text, 47,",
+    "text, 56,"
+   ],
+   [
+    "len(wrapped) * 47",
+    "len(wrapped) * 56"
+   ],
+   [
+    "number, 30)",
+    "number, 36)"
+   ],
+   [
+    "// 2)), 30, 0, rl.WHITE)",
+    "// 2)), 36, 0, rl.WHITE)"
+   ],
+   [
+    "y), 47, 0.0",
+    "y), 56, 0.0"
+   ]
+  ]
+ },
+ {
+  "why": "字放大：sunnylink 配對頁步驟",
+  "file": "openpilot/system/ui/sunnypilot/widgets/sunnylink_pairing_dialog.py",
+  "edits": [
+   [
+    "text, 47,",
+    "text, 56,"
+   ],
+   [
+    "len(wrapped) * 47",
+    "len(wrapped) * 56"
+   ],
+   [
+    "number, 30)",
+    "number, 36)"
+   ],
+   [
+    "// 2)), 30, 0, rl.WHITE)",
+    "// 2)), 36, 0, rl.WHITE)"
+   ],
+   [
+    "y), 47, 0.0",
+    "y), 56, 0.0"
    ]
   ]
  }
